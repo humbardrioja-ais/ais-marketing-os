@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#3B82F6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AIS OS" />
+  <title>AIS Marketing OS</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+
+  <style>
+    /* ── Reset ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+
+    /* ── CSS Variables (light) ──────────────────────────────────────── */
+    :root {
+      --bg:         #F8FAFC;
+      --bg-card:    #FFFFFF;
+      --bg-sidebar: #0F172A;
+      --bg-input:   #F1F5F9;
+      --border:     #E2E8F0;
+      --text:       #0F172A;
+      --text-2:     #475569;
+      --text-3:     #94A3B8;
+      --accent:     #3B82F6;
+      --accent-bg:  #EFF6FF;
+      --green:      #22C55E;
+      --red:        #EF4444;
+      --amber:      #F59E0B;
+      --purple:     #A855F7;
+      --pink:       #EC4899;
+      --shadow:     0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+      --shadow-lg:  0 10px 25px rgba(0,0,0,.12);
+      --radius:     10px;
+      --sidebar-w:  220px;
+    }
+    [data-theme="dark"] {
+      --bg:         #0F172A;
+      --bg-card:    #1E293B;
+      --bg-sidebar: #020617;
+      --bg-input:   #0F172A;
+      --border:     #334155;
+      --text:       #F1F5F9;
+      --text-2:     #94A3B8;
+      --text-3:     #475569;
+      --accent-bg:  #1E3A5F;
+      --shadow:     0 1px 3px rgba(0,0,0,.3);
+      --shadow-lg:  0 10px 25px rgba(0,0,0,.4);
+    }
+
+    /* ── Layout ─────────────────────────────────────────────────────── */
+    body { background: var(--bg); color: var(--text); display: flex; height: 100dvh; overflow: hidden; }
+
+    /* ── Sidebar ────────────────────────────────────────────────────── */
+    #sidebar {
+      width: var(--sidebar-w); background: var(--bg-sidebar); display: flex; flex-direction: column;
+      height: 100%; shrink: 0; z-index: 30; transition: transform .25s ease;
+    }
+    .sidebar-logo { padding: 18px 16px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .sidebar-logo .brand { font-size: 15px; font-weight: 700; color: #fff; letter-spacing: .03em; }
+    .sidebar-logo .sub   { font-size: 10px; color: rgba(255,255,255,.4); text-transform: uppercase; letter-spacing: .12em; margin-top: 1px; }
+    .sidebar-logo .dot   { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+    .sidebar-logo .dot svg { width: 18px; height: 18px; }
+
+    nav.sidebar-nav { flex: 1; overflow-y: auto; padding: 10px 8px; }
+    .nav-group-label { font-size: 9px; font-weight: 700; color: rgba(255,255,255,.25); text-transform: uppercase; letter-spacing: .12em; padding: 12px 8px 4px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px;
+      color: rgba(255,255,255,.55); font-size: 13px; font-weight: 500; cursor: pointer;
+      transition: all .15s; text-decoration: none; margin-bottom: 1px;
+    }
+    .nav-item:hover { background: rgba(255,255,255,.07); color: rgba(255,255,255,.85); }
+    .nav-item.active { background: rgba(59,130,246,.2); color: #fff; }
+    .nav-item.active .nav-icon { color: var(--accent); }
+    .nav-icon { width: 16px; height: 16px; opacity: .7; flex-shrink: 0; }
+    .nav-item.active .nav-icon { opacity: 1; }
+    .nav-badge { margin-left: auto; font-size: 9px; font-weight: 700; background: var(--accent); color: #fff; padding: 1px 5px; border-radius: 10px; }
+
+    .sidebar-bottom { padding: 10px 8px; border-top: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 2px; }
+    .sync-info { font-size: 10px; color: rgba(255,255,255,.3); padding: 6px 10px; }
+    #last-synced { color: rgba(255,255,255,.45); }
+
+    /* ── Main ───────────────────────────────────────────────────────── */
+    #main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+
+    /* ── Topbar ─────────────────────────────────────────────────────── */
+    #topbar {
+      height: 52px; border-bottom: 1px solid var(--border); background: var(--bg-card);
+      display: flex; align-items: center; gap: 12px; padding: 0 20px; shrink: 0;
+    }
+    #topbar-title { font-size: 16px; font-weight: 700; color: var(--text); flex: 1; }
+    .topbar-btn {
+      width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--bg); display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--text-2); transition: all .15s;
+    }
+    .topbar-btn:hover { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+    .topbar-btn svg { width: 15px; height: 15px; }
+    #search-box {
+      height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--bg-input); font-size: 13px; color: var(--text); outline: none;
+      width: 200px; transition: border-color .15s;
+    }
+    #search-box:focus { border-color: var(--accent); }
+
+    /* ── Content area ───────────────────────────────────────────────── */
+    #content { flex: 1; overflow-y: auto; position: relative; }
+    .view { display: none; padding: 24px; animation: fadeIn .2s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    /* ── Cards ──────────────────────────────────────────────────────── */
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+    .card-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .card-body  { padding: 16px; }
+
+    /* ── KPI grid ───────────────────────────────────────────────────── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+    .kpi-label { font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
+    .kpi-value { font-size: 28px; font-weight: 800; color: var(--text); margin: 4px 0 2px; line-height: 1; }
+    .kpi-sub   { font-size: 11px; color: var(--text-3); }
+
+    /* ── Page header ────────────────────────────────────────────────── */
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
+    .page-title  { font-size: 22px; font-weight: 800; color: var(--text); }
+    .page-sub    { font-size: 13px; color: var(--text-3); margin-top: 2px; }
+
+    /* ── Filters ────────────────────────────────────────────────────── */
+    .filter-bar  { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .filter-chip {
+      height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 20px;
+      font-size: 12px; font-weight: 500; color: var(--text-2); background: var(--bg-card);
+      cursor: pointer; transition: all .15s; white-space: nowrap;
+    }
+    .filter-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .filter-select {
+      height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 12px; color: var(--text); background: var(--bg-card); cursor: pointer; outline: none;
+    }
+    .search-input {
+      height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 12px; color: var(--text); background: var(--bg-input); outline: none; flex: 1; max-width: 240px;
+    }
+    .search-input:focus { border-color: var(--accent); }
+
+    /* ── Button ─────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+      border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s;
+      border: none; text-decoration: none;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { opacity: .88; }
+    .btn-outline { background: transparent; color: var(--text-2); border: 1px solid var(--border); }
+    .btn-outline:hover { background: var(--bg-input); color: var(--text); }
+    .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-danger:hover { opacity: .88; }
+    .btn svg { width: 14px; height: 14px; }
+
+    /* ── Table ──────────────────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead tr { border-bottom: 1px solid var(--border); }
+    th { padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: .07em; white-space: nowrap; background: var(--bg-card); }
+    td { padding: 10px 14px; color: var(--text); border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr { cursor: pointer; transition: background .1s; }
+    tbody tr:hover { background: var(--bg-input); }
+    .table-empty { text-align: center; padding: 48px 20px; color: var(--text-3); font-size: 14px; }
+
+    /* ── Badges / Pills ─────────────────────────────────────────────── */
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+      border-radius: 20px; font-size: 10px; font-weight: 700; white-space: nowrap;
+    }
+    .pill-todo      { background: #F1F5F9; color: #64748B; }
+    .pill-inprogress{ background: #EFF6FF; color: #3B82F6; }
+    .pill-inreview  { background: #FFF7ED; color: #F59E0B; }
+    .pill-done      { background: #F0FDF4; color: #22C55E; }
+    .pill-blocked   { background: #FEF2F2; color: #EF4444; }
+    .pill-active    { background: #F0FDF4; color: #22C55E; }
+    .pill-draft     { background: #F1F5F9; color: #64748B; }
+    .pill-paused    { background: #FFF7ED; color: #F59E0B; }
+    .pill-low       { background: #F0FDF4; color: #22C55E; }
+    .pill-medium    { background: #EFF6FF; color: #3B82F6; }
+    .pill-high      { background: #FFF7ED; color: #F59E0B; }
+    .pill-critical  { background: #FEF2F2; color: #EF4444; }
+    .pill-approved  { background: #F0FDF4; color: #22C55E; }
+    .pill-pending   { background: #FFF7ED; color: #F59E0B; }
+    .pill-rejected  { background: #FEF2F2; color: #EF4444; }
+    .pill-annual    { background: #EFF6FF; color: #3B82F6; }
+    .pill-sick      { background: #F0FDF4; color: #22C55E; }
+    .pill-emergency { background: #FEF2F2; color: #EF4444; }
+    .pill-maternity { background: #FAF5FF; color: #A855F7; }
+    .pill-leave     { background: #F0FDF4; color: #22C55E; }
+    .pill-mission   { background: #FFF7ED; color: #F59E0B; }
+    [data-theme="dark"] .pill-todo     { background: #1E293B; color: #94A3B8; }
+    [data-theme="dark"] .pill-inprogress { background: #1E3A5F; color: #60A5FA; }
+    [data-theme="dark"] .pill-done     { background: #14532D; color: #4ADE80; }
+    [data-theme="dark"] .pill-blocked  { background: #7F1D1D; color: #FCA5A5; }
+
+    /* ── Avatar ─────────────────────────────────────────────────────── */
+    .avatar { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; flex-shrink: 0; }
+
+    /* ── Progress bar ───────────────────────────────────────────────── */
+    .progress-bar { height: 4px; background: var(--border); border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width .3s; }
+
+    /* ── Drawer ─────────────────────────────────────────────────────── */
+    #drawer-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 100;
+      display: none; opacity: 0; transition: opacity .25s;
+    }
+    #drawer-overlay.open { display: block; opacity: 1; }
+    #drawer {
+      position: fixed; top: 0; right: -440px; width: 440px; max-width: 100vw; height: 100%;
+      background: var(--bg-card); border-left: 1px solid var(--border); z-index: 101;
+      display: flex; flex-direction: column; box-shadow: var(--shadow-lg);
+      transition: right .28s cubic-bezier(.25,.46,.45,.94);
+    }
+    #drawer.open { right: 0; }
+    #drawer-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    #drawer-title { font-size: 15px; font-weight: 700; color: var(--text); flex: 1; }
+    #drawer-close { width: 28px; height: 28px; border: none; background: none; cursor: pointer; color: var(--text-3); display: flex; align-items: center; justify-content: center; border-radius: 6px; }
+    #drawer-close:hover { background: var(--bg-input); color: var(--text); }
+    #drawer-body { flex: 1; overflow-y: auto; padding: 20px; }
+    #drawer-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; flex-shrink: 0; }
+
+    /* ── Form elements ──────────────────────────────────────────────── */
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 11px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--bg-input); color: var(--text); font-size: 13px; outline: none;
+      transition: border-color .15s; font-family: inherit;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+    .form-textarea { resize: vertical; min-height: 80px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-hint { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+
+    /* ── Confirm modal ──────────────────────────────────────────────── */
+    #confirm-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200;
+      display: none; align-items: center; justify-content: center;
+    }
+    #confirm-overlay.open { display: flex; }
+    #confirm-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; max-width: 340px; width: 90%; box-shadow: var(--shadow-lg); }
+    #confirm-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    #confirm-msg   { font-size: 13px; color: var(--text-2); margin-bottom: 20px; line-height: 1.5; }
+    #confirm-btns  { display: flex; gap: 10px; justify-content: flex-end; }
+
+    /* ── Toast ──────────────────────────────────────────────────────── */
+    #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 300; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast {
+      padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      color: #fff; box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(8px);
+      transition: all .25s; min-width: 200px; max-width: 320px;
+    }
+    .toast.show { opacity: 1; transform: none; }
+    .toast.success { background: #16A34A; }
+    .toast.error   { background: #DC2626; }
+    .toast.info    { background: #2563EB; }
+    .toast.warning { background: #D97706; }
+
+    /* ── Task rows ──────────────────────────────────────────────────── */
+    .task-group-header { font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: .08em; padding: 16px 0 8px; display: flex; align-items: center; gap: 8px; }
+    .task-group-count { background: var(--bg-input); color: var(--text-3); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px; }
+    .task-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 6px; cursor: pointer; transition: all .15s; }
+    .task-row:hover { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+    .task-check { width: 18px; height: 18px; border: 2px solid var(--border); border-radius: 50%; flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+    .task-check.done { border-color: var(--green); background: var(--green); }
+    .task-title { font-size: 13px; font-weight: 600; color: var(--text); flex: 1; }
+    .task-title.done { text-decoration: line-through; color: var(--text-3); }
+    .task-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .task-due { font-size: 11px; color: var(--text-3); }
+    .task-due.overdue { color: var(--red); font-weight: 600; }
+
+    /* ── Calendar ───────────────────────────────────────────────────── */
+    .cal-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .cal-day-label { background: var(--bg-card); text-align: center; padding: 8px 4px; font-size: 10px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: .07em; }
+    .cal-cell { background: var(--bg-card); min-height: 90px; padding: 6px; cursor: pointer; transition: background .1s; }
+    .cal-cell:hover { background: var(--bg-input); }
+    .cal-cell.other-month { background: var(--bg); opacity: .6; }
+    .cal-cell.today .cal-date { background: var(--accent); color: #fff; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; }
+    .cal-date { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; display: inline-block; }
+    .cal-event { font-size: 10px; padding: 1px 5px; border-radius: 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+
+    /* ── Campaign cards ─────────────────────────────────────────────── */
+    .campaign-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 16px; }
+    .campaign-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; cursor: pointer; transition: all .15s; box-shadow: var(--shadow); }
+    .campaign-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+    .campaign-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+    .campaign-dept { font-size: 11px; color: var(--text-3); margin-bottom: 12px; }
+    .campaign-dates{ font-size: 11px; color: var(--text-2); display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+
+    /* ── Dashboard grid ─────────────────────────────────────────────── */
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .dash-grid { grid-template-columns: 1fr; } }
+
+    /* ── Offline banner ─────────────────────────────────────────────── */
+    #offline-banner {
+      display: none; background: #92400E; color: #FEF3C7; padding: 8px 20px;
+      font-size: 12px; font-weight: 600; text-align: center; flex-shrink: 0;
+    }
+    #offline-banner.show { display: block; }
+
+    /* ── Mobile nav ─────────────────────────────────────────────────── */
+    #mobile-nav {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0; height: 56px;
+      background: var(--bg-sidebar); border-top: 1px solid rgba(255,255,255,.08);
+      z-index: 30; justify-content: space-around; align-items: center;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .mob-nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 10px; color: rgba(255,255,255,.45); cursor: pointer; font-size: 9px; font-weight: 600; }
+    .mob-nav-item.active { color: var(--accent); }
+    .mob-nav-item svg { width: 20px; height: 20px; }
+
+    /* ── Responsive ─────────────────────────────────────────────────── */
+    @media (max-width: 768px) {
+      #sidebar    { position: fixed; top: 0; left: 0; height: 100%; transform: translateX(-100%); }
+      #sidebar.open { transform: none; box-shadow: var(--shadow-lg); }
+      #mobile-nav { display: flex; }
+      #main { padding-bottom: 56px; }
+      .view { padding: 16px; }
+      .form-row { grid-template-columns: 1fr; }
+      #drawer { width: 100%; max-width: 100vw; }
+      .dash-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      #search-box { width: 140px; }
+    }
+  </style>
+</head>
+<body data-theme="light">
+
+<!-- ── Offline Banner ─────────────────────────────────────── -->
+<div id="offline-banner">⚠️ You are offline — working from local cache. Changes will sync when reconnected.</div>
+
+<!-- ── Sidebar ────────────────────────────────────────────── -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <div class="dot">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    </div>
+    <div class="brand">AIS</div>
+    <div class="sub">Marketing OS</div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-group-label">Overview</div>
+    <a class="nav-item active" data-view="dashboard" onclick="navigate('dashboard')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </a>
+
+    <div class="nav-group-label">Work</div>
+    <a class="nav-item" data-view="tasks" onclick="navigate('tasks')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      Tasks
+      <span class="nav-badge" id="badge-tasks" style="display:none">0</span>
+    </a>
+    <a class="nav-item" data-view="campaigns" onclick="navigate('campaigns')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      Campaigns
+    </a>
+    <a class="nav-item" data-view="calendar" onclick="navigate('calendar')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Calendar
+    </a>
+
+    <div class="nav-group-label">Team</div>
+    <a class="nav-item" data-view="people" onclick="navigate('people')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      People
+    </a>
+    <a class="nav-item" data-view="meetings" onclick="navigate('meetings')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      Meetings
+    </a>
+
+    <div class="nav-group-label">Content</div>
+    <a class="nav-item" data-view="media" onclick="navigate('media')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+      Media
+    </a>
+    <a class="nav-item" data-view="social" onclick="navigate('social')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      Social
+    </a>
+    <a class="nav-item" data-view="enrollment" onclick="navigate('enrollment')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      Enrollment
+    </a>
+
+    <div class="nav-group-label">System</div>
+    <a class="nav-item" data-view="admin" onclick="navigate('admin')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/></svg>
+      Admin
+    </a>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <div class="sync-info">Last sync: <span id="last-synced">never</span></div>
+    <a class="nav-item" onclick="manualSync()">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+      Sync Now
+    </a>
+    <a class="nav-item" onclick="toggleTheme()">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      Toggle Theme
+    </a>
+  </div>
+</aside>
+
+<!-- ── Main ───────────────────────────────────────────────── -->
+<div id="main">
+  <!-- Topbar -->
+  <div id="topbar">
+    <button class="topbar-btn" id="menu-btn" onclick="toggleSidebar()" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <span id="topbar-title">Dashboard</span>
+    <input id="search-box" type="search" placeholder="Search…" oninput="onSearch(this.value)" />
+    <button class="topbar-btn" title="Export" onclick="exportCSV()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </button>
+    <button class="topbar-btn" title="Import CSV" onclick="document.getElementById('csv-import').click()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    </button>
+    <input id="csv-import" type="file" accept=".csv,.xlsx" style="display:none" onchange="importCSV(this)" />
+    <button class="topbar-btn btn-primary" style="width:auto;padding:0 12px;border:none;color:#fff;background:var(--accent)" onclick="openAddDrawer()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add
+    </button>
+  </div>
+
+  <!-- Content -->
+  <div id="content">
+
+    <!-- ── Dashboard ── -->
+    <div class="view active" id="view-dashboard">
+      <div class="page-header">
+        <div><div class="page-title">Command Center</div><div class="page-sub" id="dash-date"></div></div>
+      </div>
+      <div class="kpi-grid" id="dash-kpis"></div>
+      <div class="dash-grid">
+        <div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">📋 My Tasks</span><button class="btn btn-sm btn-outline" onclick="navigate('tasks')">View all</button></div>
+            <div class="card-body" id="dash-tasks"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header"><span class="card-title">📅 Upcoming Events</span></div>
+            <div class="card-body" id="dash-events"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">🚀 Active Campaigns</span></div>
+            <div class="card-body" id="dash-campaigns"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Tasks ── -->
+    <div class="view" id="view-tasks">
+      <div class="page-header">
+        <div><div class="page-title">Tasks</div><div class="page-sub" id="tasks-sub">Loading…</div></div>
+        <button class="btn btn-primary" onclick="openAddDrawer()">+ New Task</button>
+      </div>
+      <div class="filter-bar">
+        <input class="search-input" type="search" placeholder="Search tasks…" oninput="filterTasks()" id="task-search" />
+        <button class="filter-chip active" data-filter="all" onclick="setTaskFilter('all',this)">All</button>
+        <button class="filter-chip" data-filter="todo" onclick="setTaskFilter('todo',this)">To Do</button>
+        <button class="filter-chip" data-filter="in_progress" onclick="setTaskFilter('in_progress',this)">In Progress</button>
+        <button class="filter-chip" data-filter="in_review" onclick="setTaskFilter('in_review',this)">In Review</button>
+        <button class="filter-chip" data-filter="done" onclick="setTaskFilter('done',this)">Done</button>
+        <select class="filter-select" onchange="filterTasks()" id="task-dept">
+          <option value="">All Departments</option>
+        </select>
+      </div>
+      <div id="tasks-list"></div>
+    </div>
+
+    <!-- ── Campaigns ── -->
+    <div class="view" id="view-campaigns">
+      <div class="page-header">
+        <div><div class="page-title">Campaigns</div><div class="page-sub" id="campaigns-sub"></div></div>
+        <button class="btn btn-primary" onclick="openAddDrawer()">+ New Campaign</button>
+      </div>
+      <div class="filter-bar">
+        <input class="search-input" type="search" placeholder="Search…" oninput="filterCampaigns()" id="campaign-search" />
+        <button class="filter-chip active" data-cfilter="all" onclick="setCampaignFilter('all',this)">All</button>
+        <button class="filter-chip" data-cfilter="active" onclick="setCampaignFilter('active',this)">Active</button>
+        <button class="filter-chip" data-cfilter="draft" onclick="setCampaignFilter('draft',this)">Draft</button>
+        <button class="filter-chip" data-cfilter="completed" onclick="setCampaignFilter('completed',this)">Completed</button>
+      </div>
+      <div class="campaign-grid" id="campaigns-list"></div>
+    </div>
+
+    <!-- ── People ── -->
+    <div class="view" id="view-people">
+      <div class="page-header">
+        <div><div class="page-title">People</div><div class="page-sub">Leave & Mission records</div></div>
+        <button class="btn btn-primary" onclick="openAddDrawer()">+ Add Record</button>
+      </div>
+      <div class="filter-bar">
+        <input class="search-input" type="search" placeholder="Search member…" oninput="filterPeople()" id="people-search" />
+        <button class="filter-chip active" data-pfilter="all" onclick="setPeopleFilter('all',this)">All</button>
+        <button class="filter-chip" data-pfilter="leave" onclick="setPeopleFilter('leave',this)">Leave</button>
+        <button class="filter-chip" data-pfilter="mission" onclick="setPeopleFilter('mission',this)">Missions</button>
+        <button class="filter-chip" data-pfilter="approved" onclick="setPeopleFilter('approved',this)">Approved</button>
+      </div>
+      <div class="table-wrap"><table id="people-table">
+        <thead><tr>
+          <th>Type</th><th>Member</th><th>Details</th><th>Date</th><th>Status</th><th>Comp Day</th><th></th>
+        </tr></thead>
+        <tbody id="people-body"></tbody>
+      </table></div>
+    </div>
+
+    <!-- ── Calendar ── -->
+    <div class="view" id="view-calendar">
+      <div class="cal-header">
+        <button class="btn btn-outline btn-sm" onclick="calPrev()">‹</button>
+        <span id="cal-title" style="font-size:16px;font-weight:700;flex:1;text-align:center"></span>
+        <button class="btn btn-outline btn-sm" onclick="calToday()">Today</button>
+        <button class="btn btn-outline btn-sm" onclick="calNext()">›</button>
+        <button class="btn btn-primary btn-sm" onclick="openAddDrawer()">+ Event</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div id="cal-day-detail" style="margin-top:16px;display:none"></div>
+    </div>
+
+    <!-- ── Media ── -->
+    <div class="view" id="view-media">
+      <div class="page-header">
+        <div><div class="page-title">Media</div><div class="page-sub">Shoots & Content Pool</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline" id="media-tab-shoots" onclick="setMediaTab('shoots',this)">🎬 Shoots</button>
+          <button class="btn btn-outline" id="media-tab-pool" onclick="setMediaTab('pool',this)">📦 Content Pool</button>
+          <button class="btn btn-primary" onclick="openAddDrawer()">+ Add</button>
+        </div>
+      </div>
+      <div id="media-shoots" class="table-wrap"><table><thead><tr><th>Title</th><th>Date</th><th>Campus</th><th>Director</th><th>Status</th><th></th></tr></thead><tbody id="shoots-body"></tbody></table></div>
+      <div id="media-pool" style="display:none">
+        <div class="filter-bar">
+          <button class="filter-chip active" data-poolfilter="all" onclick="setPoolFilter('all',this)">All</button>
+          <button class="filter-chip" data-poolfilter="raw" onclick="setPoolFilter('raw',this)">Raw</button>
+          <button class="filter-chip" data-poolfilter="editing" onclick="setPoolFilter('editing',this)">Editing</button>
+          <button class="filter-chip" data-poolfilter="ready" onclick="setPoolFilter('ready',this)">Ready</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Title</th><th>Type</th><th>Campus</th><th>Platform</th><th>Status</th><th>Days in Pool</th><th></th></tr></thead><tbody id="pool-body"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- ── Social ── -->
+    <div class="view" id="view-social">
+      <div class="page-header">
+        <div><div class="page-title">Social Metrics</div><div class="page-sub">Platform performance</div></div>
+        <button class="btn btn-primary" onclick="openAddDrawer()">+ Add Metrics</button>
+      </div>
+      <div class="filter-bar">
+        <select class="filter-select" onchange="filterSocial()" id="social-platform">
+          <option value="">All Platforms</option>
+          <option>facebook</option><option>instagram</option><option>tiktok</option><option>youtube</option>
+        </select>
+        <select class="filter-select" onchange="filterSocial()" id="social-period">
+          <option value="">All Periods</option><option>monthly</option><option>quarterly</option>
+        </select>
+      </div>
+      <div class="table-wrap"><table><thead><tr>
+        <th>Platform</th><th>Period</th><th>Reach</th><th>Impressions</th><th>Engagement</th><th>Followers+</th><th>Posts</th><th></th>
+      </tr></thead><tbody id="social-body"></tbody></table></div>
+    </div>
+
+    <!-- ── Enrollment ── -->
+    <div class="view" id="view-enrollment">
+      <div class="page-header">
+        <div><div class="page-title">Enrollment</div><div class="page-sub">Campus recruitment data</div></div>
+        <button class="btn btn-primary" onclick="openAddDrawer()">+ Add Data</button>
+      </div>
+      <div class="filter-bar">
+        <select class="filter-select" onchange="filterEnrollment()" id="enroll-campus">
+          <option value="">All Campuses</option>
+          <option>MTT</option><option>TK</option><option>CA</option><option>TAK</option><option>SR</option>
+        </select>
+        <select class="filter-select" onchange="filterEnrollment()" id="enroll-year">
+          <option value="">All Years</option>
+        </select>
+      </div>
+      <div class="table-wrap"><table><thead><tr>
+        <th>Campus</th><th>Month</th><th>Year</th><th>Leads</th><th>Enrolled</th><th>Conversion</th><th>Notes</th><th></th>
+      </tr></thead><tbody id="enrollment-body"></tbody></table></div>
+    </div>
+
+    <!-- ── Meetings ── -->
+    <div class="view" id="view-meetings">
+      <div class="page-header">
+        <div><div class="page-title">Meetings</div><div class="page-sub">Notes & Action Items</div></div>
+        <button class="btn btn-primary" onclick="openAddDrawer()">+ New Meeting</button>
+      </div>
+      <div style="display:grid;grid-template-columns:300px 1fr;gap:16px;height:calc(100vh - 200px)">
+        <div class="card" style="overflow-y:auto">
+          <div class="card-header"><span class="card-title">All Meetings</span></div>
+          <div id="meetings-list" style="padding:8px"></div>
+        </div>
+        <div class="card" id="meeting-detail" style="overflow-y:auto;display:flex;align-items:center;justify-content:center;color:var(--text-3)">
+          <div style="text-align:center"><div style="font-size:32px;margin-bottom:8px">📋</div><div>Select a meeting</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Admin ── -->
+    <div class="view" id="view-admin">
+      <div class="page-header">
+        <div><div class="page-title">Admin</div><div class="page-sub">Departments & Members</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🏷 Departments</span>
+            <button class="btn btn-sm btn-primary" onclick="openAddDrawer('dept')">+ Add</button>
+          </div>
+          <div id="admin-depts" style="padding:8px"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">👥 Members</span>
+            <button class="btn btn-sm btn-primary" onclick="openAddDrawer('member')">+ Add</button>
+          </div>
+          <div id="admin-members" style="padding:8px"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <div class="card-header"><span class="card-title">⚙️ Settings</span></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">Google Apps Script URL</label>
+            <input class="form-input" id="settings-url" placeholder="https://script.google.com/macros/s/…/exec" />
+            <div class="form-hint">Paste your deployed Web App URL here. Saved to localStorage.</div>
+          </div>
+          <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+          <button class="btn btn-outline" style="margin-left:8px" onclick="manualSync()">Test Connection</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ── Mobile Nav ─────────────────────────────────────────── -->
+<nav id="mobile-nav">
+  <div class="mob-nav-item active" data-view="dashboard" onclick="navigate('dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    Home
+  </div>
+  <div class="mob-nav-item" data-view="tasks" onclick="navigate('tasks')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+    Tasks
+  </div>
+  <div class="mob-nav-item" data-view="people" onclick="navigate('people')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    People
+  </div>
+  <div class="mob-nav-item" data-view="calendar" onclick="navigate('calendar')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Calendar
+  </div>
+  <div class="mob-nav-item" data-view="admin" onclick="navigate('admin')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14"/></svg>
+    Admin
+  </div>
+</nav>
+
+<!-- ── Drawer ─────────────────────────────────────────────── -->
+<div id="drawer-overlay" onclick="closeDrawer()"></div>
+<div id="drawer">
+  <div id="drawer-header">
+    <span id="drawer-title">Add Record</span>
+    <button id="drawer-close" onclick="closeDrawer()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div id="drawer-body"></div>
+  <div id="drawer-footer">
+    <button class="btn btn-outline" style="flex:1" onclick="closeDrawer()">Cancel</button>
+    <button class="btn btn-primary" style="flex:1" id="drawer-save" onclick="saveDrawer()">Save</button>
+  </div>
+</div>
+
+<!-- ── Confirm Modal ──────────────────────────────────────── -->
+<div id="confirm-overlay">
+  <div id="confirm-box">
+    <div id="confirm-title">Are you sure?</div>
+    <div id="confirm-msg"></div>
+    <div id="confirm-btns">
+      <button class="btn btn-outline" onclick="confirmResolve(false)">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmResolve(true)">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ──────────────────────────────────────────────── -->
+<div id="toast-container"></div>
+
+<script src="app-logic.js"></script>
+</body>
+</html>
